@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Flipkart Spending Tracker",
+  "version": "1.0.0",
+  "description": "Track and analyze your Flipkart spending with detailed insights and category-wise breakdowns",
+  "permissions": [
+    "activeTab"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.flipkart.com/orders*",
+        "https://www.flipkart.com/account/orders*",
+        "https://www.flipkart.com/my-orders*",
+        "https://www.flipkart.com/account/order-history*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_title": "Flipkart Spending Tracker"
+  }
+}
