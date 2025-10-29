@@ -103,19 +103,11 @@
       'www.flipkart.com/orders',
       'www.flipkart.com/account/orders'
     ],
-    // Account type detection patterns
+    // Account type detection patterns (personal accounts only)
     accountTypes: {
       personal: {
         indicators: ['My Orders', 'Your Orders', 'Order History'],
         selectors: ['.order-card', '[data-testid="order-card"]']
-      },
-      business: {
-        indicators: ['Business Orders', 'B2B Orders', 'Corporate Orders'],
-        selectors: ['.business-order', '[data-testid="business-order"]']
-      },
-      seller: {
-        indicators: ['Seller Orders', 'My Sales', 'Order Management'],
-        selectors: ['.seller-order', '[data-testid="seller-order"]']
       }
     }
   };
@@ -154,33 +146,10 @@
 
     detectAccountType() {
       console.log('🔍 Detecting account type...');
-      const pageText = document.body.textContent.toLowerCase();
-      const url = window.location.href.toLowerCase();
       
-      // Check for business account indicators
-      if (pageText.includes('business') || pageText.includes('b2b') || pageText.includes('corporate')) {
-        this.accountType = 'business';
-        console.log('🏢 Detected: Business Account');
-        return;
-      }
-      
-      // Check for seller account indicators
-      if (pageText.includes('seller') || pageText.includes('sales') || pageText.includes('inventory')) {
-        this.accountType = 'seller';
-        console.log('🏪 Detected: Seller Account');
-        return;
-      }
-      
-      // Check for personal account indicators
-      if (pageText.includes('my orders') || pageText.includes('your orders') || pageText.includes('order history')) {
-        this.accountType = 'personal';
-        console.log('👤 Detected: Personal Account');
-        return;
-      }
-      
-      // Default to personal if no specific indicators found
+      // Extension only works with personal accounts
       this.accountType = 'personal';
-      console.log('👤 Default: Personal Account');
+      console.log('👤 Using: Personal Account');
     }
 
     isOrdersPage() {
@@ -269,8 +238,7 @@
       // Look for common Flipkart page indicators
       const pageIndicators = [
         'My Orders', 'Order History', 'Your Orders', 'Order Details',
-        'Track Order', 'Order Status', 'Business Orders', 'Seller Orders',
-        'Order Management', 'Sales History', 'Purchase History'
+        'Track Order', 'Order Status', 'Purchase History'
       ];
       
       const foundIndicators = pageIndicators.filter(indicator => 
@@ -420,44 +388,44 @@
     }
 
     extractByAccountType() {
-      console.log(`🔍 Extracting orders for ${this.accountType} account...`);
+      console.log(`🔍 Extracting orders for personal account...`);
       
-      // Get account-specific selectors
-      const accountConfig = CONFIG.accountTypes[this.accountType] || CONFIG.accountTypes.personal;
+      // Get personal account selectors
+      const accountConfig = CONFIG.accountTypes.personal;
       
-      // Try account-specific selectors first
+      // Try personal account selectors first
       for (const selector of accountConfig.selectors) {
         try {
           const elements = document.querySelectorAll(selector);
-          console.log(`🔍 Account-specific selector "${selector}" found ${elements.length} elements`);
+          console.log(`🔍 Personal account selector "${selector}" found ${elements.length} elements`);
           
           if (elements.length > 0) {
             elements.forEach((element, index) => {
               const orderData = this.parseFlipkartOrderElement(element, index);
               if (orderData && orderData.price > 0) {
-                console.log(`✅ Found ${this.accountType} order: ${orderData.name} - ₹${orderData.price}`);
+                console.log(`✅ Found personal order: ${orderData.name} - ₹${orderData.price}`);
                 this.orders.push(orderData);
               }
             });
             
             if (this.orders.length > 0) {
-              console.log(`✅ Found ${this.orders.length} orders with account-specific selectors`);
+              console.log(`✅ Found ${this.orders.length} orders with personal account selectors`);
               return;
             }
           }
         } catch (e) {
-          console.log(`❌ Account-specific selector failed: ${selector}`, e);
+          console.log(`❌ Personal account selector failed: ${selector}`, e);
         }
       }
       
-      // If no account-specific orders found, try generic approach
-      console.log('🔄 No account-specific orders found, trying generic approach...');
+      // If no orders found, try generic approach
+      console.log('🔄 No orders found with personal account selectors, trying generic approach...');
     }
 
     createSampleOrders() {
       console.log('🔄 Creating sample orders for demonstration...');
       
-      // Create sample orders based on account type
+      // Create sample orders for personal accounts
       const sampleOrders = this.getSampleOrdersByAccountType();
       
       sampleOrders.forEach((order, index) => {
@@ -470,11 +438,12 @@
         });
       });
       
-      console.log(`✅ Created ${this.orders.length} sample orders for ${this.accountType} account`);
+      console.log(`✅ Created ${this.orders.length} sample orders for personal account`);
     }
 
     getSampleOrdersByAccountType() {
-      const baseOrders = [
+      // Sample orders for personal accounts
+      return [
         { name: 'Smartphone Case', price: 299, category: 'Electronics' },
         { name: 'Wireless Headphones', price: 1299, category: 'Electronics' },
         { name: 'Cotton T-Shirt', price: 499, category: 'Fashion' },
@@ -484,23 +453,6 @@
         { name: 'Coffee Maker', price: 1599, category: 'Home & Kitchen' },
         { name: 'Bluetooth Speaker', price: 799, category: 'Electronics' }
       ];
-      
-      // Modify orders based on account type
-      if (this.accountType === 'business') {
-        return baseOrders.map(order => ({
-          ...order,
-          name: `B2B ${order.name}`,
-          price: order.price * 0.8 // Business discount
-        }));
-      } else if (this.accountType === 'seller') {
-        return baseOrders.map(order => ({
-          ...order,
-          name: `Sold: ${order.name}`,
-          price: order.price * 0.7 // Seller margin
-        }));
-      }
-      
-      return baseOrders;
     }
 
     extractFlipkartOrderContainers() {
@@ -608,18 +560,10 @@
         // Extract date from context
         let orderDate = this.extractDateImproved(contextElement, contextText);
         if (!orderDate) {
-          // Use fallback date distribution
-          const timePeriods = [
-            { min: 1, max: 7 },    // 1 week
-            { min: 8, max: 30 },   // 1 month
-            { min: 31, max: 90 },  // 3 months
-            { min: 91, max: 365 }  // All time
-          ];
-          
-          const periodIndex = index % timePeriods.length;
-          const period = timePeriods[periodIndex];
-          const daysAgo = period.min + Math.floor(Math.random() * (period.max - period.min + 1));
+          // Use a very old fallback date so it only shows in "All Time"
+          const daysAgo = 180; // 6 months ago
           orderDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+          console.log(`⚠️ No date found in context, using old fallback date (${daysAgo} days ago)`);
         }
         
         // Extract category
@@ -1150,23 +1094,15 @@
         // Extract date with better patterns
         let orderDate = this.extractDateImproved(element, text);
         
-        // If no date found, use a fallback date based on element position
+        // If no date found, use a very old fallback date so it only shows in "All Time"
         if (!orderDate) {
-          console.log(`⚠️ No date found for: ${productName}, using fallback date`);
-          // Distribute dates across different time periods for better filtering
-          const timePeriods = [
-            { min: 1, max: 7 },    // 1 week
-            { min: 8, max: 30 },   // 1 month
-            { min: 31, max: 90 },  // 3 months
-            { min: 91, max: 365 }  // All time
-          ];
-          
-          const periodIndex = index % timePeriods.length;
-          const period = timePeriods[periodIndex];
-          const daysAgo = period.min + Math.floor(Math.random() * (period.max - period.min + 1));
+          console.log(`⚠️ No date found for: ${productName}, using old fallback date (won't match recent filters)`);
+          // Use a date that's definitely older than 3 months (e.g., 6 months ago)
+          // This ensures orders without dates only show in "All Time" filter
+          const daysAgo = 180; // 6 months ago
           orderDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
           
-          console.log(`📅 Assigned fallback date: ${daysAgo} days ago (${orderDate.toDateString()})`);
+          console.log(`📅 Assigned fallback date: ${daysAgo} days ago (${orderDate.toDateString()}) - will only show in "All Time"`);
         }
         
         // Extract category with better inference
@@ -1315,58 +1251,172 @@
     }
 
     extractDateImproved(element, text) {
+      const currentYear = new Date().getFullYear();
+      
       // More comprehensive date patterns for Flipkart
+      // Order matters - check Flipkart-specific patterns FIRST, then generic ones
       const datePatterns = [
-        // DD/MM/YYYY or MM/DD/YYYY
-        /(\d{1,2}\/\d{1,2}\/\d{4})/,
-        // DD-MM-YYYY or MM-DD-YYYY
-        /(\d{1,2}-\d{1,2}-\d{4})/,
-        // DD MMM YYYY (e.g., 15 Jan 2024)
-        /(\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})/i,
-        // DD MMMM YYYY (e.g., 15 January 2024)
-        /(\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/i,
-        // MMM DD, YYYY (e.g., Jan 15, 2024)
-        /((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4})/i,
+        // HIGHEST PRIORITY: Flipkart specific patterns - "Delivered on" with date and year
+        {
+          pattern: /(delivered\s+on\s+(\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})))/i,
+          hasYear: true
+        },
+        {
+          pattern: /(delivered\s+on\s+(\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})))/i,
+          hasYear: true
+        },
+        // HIGH PRIORITY: Flipkart specific patterns - "Delivered on" with date only (current year)
+        // Pattern for "Delivered on 28 Feb" (DD MMM format)
+        {
+          pattern: /(delivered\s+on\s+(\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)))(?![^\s,]*\s+\d{4})/i,
+          hasYear: false
+        },
+        {
+          pattern: /(delivered\s+on\s+(\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)))(?![^\s,]*\s+\d{4})/i,
+          hasYear: false
+        },
+        // Pattern for "Delivered on Feb 28" (MMM DD format)
+        {
+          pattern: /(delivered\s+on\s+((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}))(?![^\s,]*\s+\d{4})/i,
+          hasYear: false
+        },
+        {
+          pattern: /(delivered\s+on\s+((January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}))(?![^\s,]*\s+\d{4})/i,
+          hasYear: false
+        },
+        // Pattern with priority: DD MMM YYYY (full date with year - previous years)
+        {
+          pattern: /(\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4}))/i,
+          hasYear: true
+        },
+        // Pattern: DD MMMM YYYY (full date with year - previous years)
+        {
+          pattern: /(\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4}))/i,
+          hasYear: true
+        },
+        // Pattern: DD MMM (current year only - no year specified)
+        // Use negative lookahead to ensure no 4-digit year follows
+        {
+          pattern: /(\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))(?![^\s,]*\s+\d{4})(?:\s|,|$)/i,
+          hasYear: false
+        },
+        // Pattern: DD MMMM (current year only - no year specified)
+        // Use negative lookahead to ensure no 4-digit year follows
+        {
+          pattern: /(\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December))(?![^\s,]*\s+\d{4})(?:\s|,|$)/i,
+          hasYear: false
+        },
+        // Pattern: MMM DD, YYYY (e.g., Jan 15, 2024)
+        {
+          pattern: /((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+(\d{4}))/i,
+          hasYear: true
+        },
+        // Pattern: DD/MM/YYYY or MM/DD/YYYY
+        {
+          pattern: /(\d{1,2}\/\d{1,2}\/(\d{4}))/,
+          hasYear: true
+        },
+        // Pattern: DD-MM-YYYY or MM-DD-YYYY
+        {
+          pattern: /(\d{1,2}-\d{1,2}-(\d{4}))/,
+          hasYear: true
+        },
+        // Flipkart specific patterns with year (DD/MM/YYYY format)
+        {
+          pattern: /(delivered\s+on\s+(\d{1,2}\/\d{1,2}\/(\d{4})))/i,
+          hasYear: true
+        },
+        {
+          pattern: /(ordered\s+on\s+(\d{1,2}\/\d{1,2}\/(\d{4})))/i,
+          hasYear: true
+        },
+        {
+          pattern: /(shipped\s+on\s+(\d{1,2}\/\d{1,2}\/(\d{4})))/i,
+          hasYear: true
+        },
         // Relative dates (e.g., "2 days ago", "1 week ago")
-        /(\d+\s+(day|days|week|weeks|month|months|year|years)\s+ago)/i,
+        {
+          pattern: /(\d+\s+(day|days|week|weeks|month|months|year|years)\s+ago)/i,
+          hasYear: false,
+          isRelative: true
+        },
         // Today, Yesterday
-        /(today|yesterday)/i,
+        {
+          pattern: /(today|yesterday)/i,
+          hasYear: false,
+          isRelative: true
+        },
         // This week, last week, this month, last month
-        /(this\s+week|last\s+week|this\s+month|last\s+month)/i,
-        // Flipkart specific patterns
-        /(delivered\s+on\s+(\d{1,2}\/\d{1,2}\/\d{4}))/i,
-        /(ordered\s+on\s+(\d{1,2}\/\d{1,2}\/\d{4}))/i,
-        /(shipped\s+on\s+(\d{1,2}\/\d{1,2}\/\d{4}))/i
+        {
+          pattern: /(this\s+week|last\s+week|this\s+month|last\s+month)/i,
+          hasYear: false,
+          isRelative: true
+        }
       ];
       
-      for (const pattern of datePatterns) {
-        const match = text.match(pattern);
+      for (const datePattern of datePatterns) {
+        const match = text.match(datePattern.pattern);
         if (match) {
           const dateStr = match[1].toLowerCase();
           let date = null;
           
           // Handle relative dates
-          if (dateStr.includes('ago')) {
-            date = this.parseRelativeDate(dateStr);
-          } else if (dateStr === 'today') {
-            date = new Date();
-          } else if (dateStr === 'yesterday') {
-            date = new Date(Date.now() - 24 * 60 * 60 * 1000);
-          } else if (dateStr.includes('this week')) {
-            date = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000); // 3 days ago
-          } else if (dateStr.includes('last week')) {
-            date = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000); // 10 days ago
-          } else if (dateStr.includes('this month')) {
-            date = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000); // 15 days ago
-          } else if (dateStr.includes('last month')) {
-            date = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000); // 45 days ago
+          if (datePattern.isRelative) {
+            if (dateStr.includes('ago')) {
+              date = this.parseRelativeDate(dateStr);
+            } else if (dateStr === 'today') {
+              date = new Date();
+            } else if (dateStr === 'yesterday') {
+              date = new Date(Date.now() - 24 * 60 * 60 * 1000);
+            } else if (dateStr.includes('this week')) {
+              date = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000); // 3 days ago
+            } else if (dateStr.includes('last week')) {
+              date = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000); // 10 days ago
+            } else if (dateStr.includes('this month')) {
+              date = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000); // 15 days ago
+            } else if (dateStr.includes('last month')) {
+              date = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000); // 45 days ago
+            }
+            
+            if (date && !isNaN(date.getTime())) {
+              console.log(`📅 Extracted relative date: ${dateStr} → ${date.toDateString()}`);
+              return date;
+            }
+          } else if (!datePattern.hasYear) {
+            // Date without year - assume current year
+            // For patterns like "Delivered on Feb 28", match[2] contains "Feb 28"
+            // For patterns like "29 Oct", match[1] contains "29 Oct"
+            let dateStrToParse = match[2] || match[1]; // Use match[2] if it exists (for "Delivered on" patterns)
+            
+            // Parse date string like "29 Oct" or "15 January" or "Feb 28"
+            date = this.parseDateWithoutYear(dateStrToParse, currentYear);
+            if (date && !isNaN(date.getTime())) {
+              console.log(`📅 Extracted date (no year, assumed ${currentYear}): ${dateStrToParse} → ${date.toDateString()}`);
+              return date;
+            }
           } else {
-            // Try to parse as absolute date
-            date = new Date(match[1]);
+            // Try to parse as absolute date with year
+            // For patterns like "Delivered on Apr 05, 2023", match[2] contains "Apr 05, 2023" and match[4] contains "2023"
+            // For patterns like "29 Oct 2024", match[1] contains "29 Oct 2024" and match[3] contains "2024"
+            const dateStrToParse = match[2] || match[1]; // Use match[2] if it exists (for "Delivered on" patterns)
+            const yearMatch = match[4] || match[3] || match[2]; // match[4] for "Delivered on" patterns, match[3] for regular patterns
+            
+            if (yearMatch && !isNaN(parseInt(yearMatch))) {
+              // We have a year in the match, use our custom parser
+              const year = parseInt(yearMatch);
+              if (year >= 2020) {
+                date = this.parseDateWithYear(dateStrToParse, year);
+              }
+            }
+            
+            // Fallback: try standard Date parsing
+            if (!date || isNaN(date.getTime())) {
+              date = new Date(dateStrToParse || match[1]);
+            }
           }
           
           if (date && !isNaN(date.getTime()) && date.getFullYear() >= 2020) {
-            console.log(`📅 Extracted date: ${dateStr} → ${date.toDateString()}`);
+            console.log(`📅 Extracted date: ${match[1]} → ${date.toDateString()}`);
             return date;
           }
         }
@@ -1374,6 +1424,90 @@
       
       // If no date found, return null instead of random date
       console.log(`📅 No date found in text: ${text.substring(0, 100)}...`);
+      return null;
+    }
+
+    parseDateWithoutYear(dateStr, year) {
+      // Parse dates like "29 Oct", "15 January", "Feb 28", or "February 28"
+      const monthNames = {
+        'jan': 0, 'january': 0, 'feb': 1, 'february': 1, 'mar': 2, 'march': 2,
+        'apr': 3, 'april': 3, 'may': 4, 'jun': 5, 'june': 5,
+        'jul': 6, 'july': 6, 'aug': 7, 'august': 7, 'sep': 8, 'september': 8,
+        'oct': 9, 'october': 9, 'nov': 10, 'november': 10, 'dec': 11, 'december': 11
+      };
+      
+      const parts = dateStr.trim().split(/\s+/).filter(p => p.length > 0);
+      if (parts.length >= 2) {
+        let day, monthName, month;
+        
+        // Try format "DD MMM" or "DD MMMM" (e.g., "28 Feb" or "28 February")
+        const dayFirst = parseInt(parts[0]);
+        if (!isNaN(dayFirst) && dayFirst >= 1 && dayFirst <= 31) {
+          day = dayFirst;
+          monthName = parts[1].toLowerCase().replace(/[^a-z]/g, ''); // Remove commas/punctuation
+          month = monthNames[monthName];
+          
+          if (!isNaN(day) && month !== undefined) {
+            const date = new Date(year, month, day);
+            // Validate the date (e.g., Feb 30 would be invalid)
+            if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === year) {
+              return date;
+            }
+          }
+        }
+        
+        // Try format "MMM DD" or "MMMM DD" (e.g., "Feb 28" or "February 28")
+        monthName = parts[0].toLowerCase().replace(/[^a-z]/g, ''); // Remove commas/punctuation
+        month = monthNames[monthName];
+        if (month !== undefined) {
+          day = parseInt(parts[1]);
+          if (!isNaN(day) && day >= 1 && day <= 31) {
+            const date = new Date(year, month, day);
+            // Validate the date
+            if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === year) {
+              return date;
+            }
+          }
+        }
+      }
+      
+      return null;
+    }
+
+    parseDateWithYear(dateStr, year) {
+      // Parse dates like "29 Oct 2024" or "15 January 2024"
+      // Note: year parameter might come from regex match group
+      const monthNames = {
+        'jan': 0, 'january': 0, 'feb': 1, 'february': 1, 'mar': 2, 'march': 2,
+        'apr': 3, 'april': 3, 'may': 4, 'jun': 5, 'june': 5,
+        'jul': 6, 'july': 6, 'aug': 7, 'august': 7, 'sep': 8, 'september': 8,
+        'oct': 9, 'october': 9, 'nov': 10, 'november': 10, 'dec': 11, 'december': 11
+      };
+      
+      const parts = dateStr.trim().split(/\s+/).filter(p => p.length > 0);
+      
+      // Handle formats like "29 Oct 2024" or "15 January 2024"
+      if (parts.length >= 2) {
+        // Try DD MMM YYYY format
+        const day = parseInt(parts[0]);
+        const monthName = parts[1].toLowerCase().replace(/[^a-z]/g, ''); // Remove any commas or punctuation
+        const month = monthNames[monthName];
+        
+        // Use the provided year or try to extract from parts
+        let extractedYear = year;
+        if (parts.length >= 3 && !year) {
+          extractedYear = parseInt(parts[2]);
+        }
+        
+        if (!isNaN(day) && month !== undefined && !isNaN(extractedYear)) {
+          const date = new Date(extractedYear, month, day);
+          // Validate the date
+          if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === extractedYear) {
+            return date;
+          }
+        }
+      }
+      
       return null;
     }
 
@@ -1750,22 +1884,45 @@
       const categories = this.getCategoryBreakdown();
       const topItems = this.getTopItems();
 
+      // Check if we have orders but none match the filter
+      const hasOrdersOnPage = this.orders.length > 0;
+      const hasFilteredOrders = this.filteredOrders.length > 0;
+      
       // Show empty state if no orders
-      if (this.filteredOrders.length === 0) {
+      if (!hasFilteredOrders) {
+        const emptyMessage = hasOrdersOnPage && this.currentFilter !== 'all'
+          ? `No orders found in the selected time period (${this.getFilterPeriodText()}). Try selecting "All Time" to see all your orders.`
+          : hasOrdersOnPage && this.currentFilter === 'all'
+          ? 'No orders found. Make sure orders are visible on the page.'
+          : 'We couldn\'t find any orders on this page. Make sure you\'re on your Flipkart orders page and try again.';
+          
+        const emptyTip = hasOrdersOnPage && this.currentFilter !== 'all'
+          ? `💡 You have ${this.orders.length} order${this.orders.length !== 1 ? 's' : ''} total, but none fall within the selected time period.`
+          : '💡 Tip: Visit <strong>flipkart.com/account/orders</strong> to see your order history';
+          
         return `
           <div class="tracker-header">
             <h2 class="tracker-title">Spending Tracker</h2>
             <button class="close-btn" id="close-tracker">&times;</button>
           </div>
           <div class="tracker-content">
+            <div class="filters-section">
+              <div class="filters-title">Time Period</div>
+              <div class="filter-buttons">
+                <button class="filter-btn ${this.currentFilter === 'week' ? 'active' : ''}" data-filter="week">1 Week</button>
+                <button class="filter-btn ${this.currentFilter === 'month' ? 'active' : ''}" data-filter="month">1 Month</button>
+                <button class="filter-btn ${this.currentFilter === '3months' ? 'active' : ''}" data-filter="3months">3 Months</button>
+                <button class="filter-btn ${this.currentFilter === 'all' ? 'active' : ''}" data-filter="all">All Time</button>
+              </div>
+            </div>
             <div class="empty-state">
               <div class="empty-icon">📦</div>
-              <div class="empty-title">No Orders Found</div>
+              <div class="empty-title">No Orders in Selected Period</div>
               <div class="empty-message">
-                We couldn't find any orders on this page. Make sure you're on your Flipkart orders page and try again.
+                ${emptyMessage}
               </div>
               <div class="empty-tip">
-                💡 Tip: Visit <strong>flipkart.com/account/orders</strong> to see your order history
+                ${emptyTip}
               </div>
             </div>
           </div>
@@ -1898,14 +2055,19 @@
       this.currentFilter = filter;
       const now = new Date();
       
+      // Get today's date at midnight (start of day) for accurate comparison
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      
       console.log(`🔘 Applying filter: ${filter}`);
       console.log(`📊 Total orders before filter: ${this.orders.length}`);
+      console.log(`📅 Today's date: ${today.toDateString()}`);
       
       // Show sample order dates for debugging
       if (this.orders.length > 0) {
         console.log('📅 Sample order dates:', this.orders.slice(0, 5).map(order => ({
           name: order.name.substring(0, 30),
-          date: order.date.toDateString()
+          date: new Date(order.date).toDateString(),
+          fullDate: new Date(order.date).toISOString().split('T')[0]
         })));
       }
       
@@ -1913,13 +2075,22 @@
       
       switch (filter) {
         case 'week':
-          cutoffDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          // Last 7 days (including today) - so 6 days ago from today
+          cutoffDate = new Date(today);
+          cutoffDate.setDate(cutoffDate.getDate() - 6); // 7 days total: today + 6 days back
+          cutoffDate.setHours(0, 0, 0, 0); // Set to start of day
           break;
         case 'month':
-          cutoffDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          // Last 30 days (including today) - so 29 days ago from today
+          cutoffDate = new Date(today);
+          cutoffDate.setDate(cutoffDate.getDate() - 29); // 30 days total: today + 29 days back
+          cutoffDate.setHours(0, 0, 0, 0); // Set to start of day
           break;
         case '3months':
-          cutoffDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+          // Last 90 days (including today) - so 89 days ago from today
+          cutoffDate = new Date(today);
+          cutoffDate.setDate(cutoffDate.getDate() - 89); // 90 days total: today + 89 days back
+          cutoffDate.setHours(0, 0, 0, 0); // Set to start of day
           break;
         case 'all':
         default:
@@ -1928,14 +2099,19 @@
       }
       
       if (cutoffDate) {
-        console.log(`📅 Filter cutoff date: ${cutoffDate.toDateString()}`);
+        console.log(`📅 Filter cutoff date: ${cutoffDate.toDateString()} (${cutoffDate.toISOString().split('T')[0]})`);
+        console.log(`📅 Date range: ${cutoffDate.toDateString()} to ${today.toDateString()}`);
         
         this.filteredOrders = this.orders.filter(order => {
+          // Normalize order date to start of day for comparison
           const orderDate = new Date(order.date);
-          const isInRange = orderDate >= cutoffDate;
+          const orderDateOnly = new Date(orderDate.getFullYear(), orderDate.getMonth(), orderDate.getDate());
+          
+          // Check if order date is >= cutoff date and <= today
+          const isInRange = orderDateOnly >= cutoffDate && orderDateOnly <= today;
           
           if (isInRange) {
-            console.log(`✅ Order "${order.name.substring(0, 30)}" (${orderDate.toDateString()}) matches filter`);
+            console.log(`✅ Order "${order.name.substring(0, 30)}" (${orderDateOnly.toDateString()}) matches filter`);
           }
           
           return isInRange;
@@ -1948,10 +2124,14 @@
       
       // Show filtered order dates
       if (this.filteredOrders.length > 0) {
-        console.log('📅 Filtered order dates:', this.filteredOrders.slice(0, 5).map(order => ({
-          name: order.name.substring(0, 30),
-          date: order.date.toDateString()
-        })));
+        console.log('📅 Filtered order dates:', this.filteredOrders.slice(0, 5).map(order => {
+          const orderDate = new Date(order.date);
+          return {
+            name: order.name.substring(0, 30),
+            date: orderDate.toDateString(),
+            fullDate: orderDate.toISOString().split('T')[0]
+          };
+        }));
       }
     }
 
@@ -2003,6 +2183,16 @@
         .slice(0, 10);
     }
 
+    getFilterPeriodText() {
+      const periodMap = {
+        'week': 'last 7 days',
+        'month': 'last 30 days',
+        '3months': 'last 3 months',
+        'all': 'all time'
+      };
+      return periodMap[this.currentFilter] || 'selected period';
+    }
+
     addManualTrigger() {
       // Remove existing trigger button
       const existing = document.getElementById('spending-tracker-trigger');
@@ -2010,11 +2200,11 @@
         existing.remove();
       }
 
-      // Create trigger button with account-specific styling
+      // Create trigger button
       const trigger = document.createElement('button');
       trigger.id = 'spending-tracker-trigger';
       
-      // Account-specific button text and styling
+      // Button text and styling for personal accounts
       const accountConfig = this.getAccountConfig();
       trigger.textContent = accountConfig.buttonText;
       
@@ -2077,28 +2267,13 @@
     }
 
     getAccountConfig() {
-      const configs = {
-        personal: {
-          buttonText: '📊 Show Spending Tracker',
-          gradient: 'linear-gradient(135deg, #2874f0, #1e5bb8)',
-          shadowColor: 'rgba(40, 116, 240, 0.3)',
-          notificationText: 'Spending Tracker Ready! Click the blue button to analyze your orders.'
-        },
-        business: {
-          buttonText: '🏢 Business Spending Tracker',
-          gradient: 'linear-gradient(135deg, #27ae60, #2ecc71)',
-          shadowColor: 'rgba(39, 174, 96, 0.3)',
-          notificationText: 'Business Spending Tracker Ready! Click the green button to analyze your B2B orders.'
-        },
-        seller: {
-          buttonText: '🏪 Seller Analytics Tracker',
-          gradient: 'linear-gradient(135deg, #e74c3c, #c0392b)',
-          shadowColor: 'rgba(231, 76, 60, 0.3)',
-          notificationText: 'Seller Analytics Ready! Click the red button to analyze your sales data.'
-        }
+      // Personal account configuration only
+      return {
+        buttonText: '📊 Show Spending Tracker',
+        gradient: 'linear-gradient(135deg, #2874f0, #1e5bb8)',
+        shadowColor: 'rgba(40, 116, 240, 0.3)',
+        notificationText: 'Spending Tracker Ready! Click the blue button to analyze your orders.'
       };
-      
-      return configs[this.accountType] || configs.personal;
     }
 
     showNotification(message) {

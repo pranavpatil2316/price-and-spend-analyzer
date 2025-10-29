@@ -46,7 +46,7 @@ Flipkart Spending Tracker/
 2. **Smart Parsing**: Extracts product names, prices, dates, and categories
 3. **Analytics**: Calculates totals, category breakdowns, and top items
 4. **Filtering**: Allows filtering by different time periods
-5. **Display**: Shows results in a modern, non-intrusive popup
+5. **Display**: Shows results in ao modern, nn-intrusive popup
 
 ## Technical Details
 
@@ -59,18 +59,14 @@ Flipkart Spending Tracker/
 
 ### Common Issues and Solutions
 
-#### **Extension Not Working on Other Accounts**
+#### **Extension Not Working**
 
-The extension has been enhanced to work across different Flipkart account types. If it's not working:
+The extension works with personal Flipkart accounts only. If it's not working:
 
-1. **Check Account Type**: The extension now detects:
-   - Personal accounts (blue button)
-   - Business/B2B accounts (green button) 
-   - Seller accounts (red button)
+1. **Check Account Type**: Make sure you're using a personal Flipkart account
 
-2. **Manual Trigger**: Look for the colored button in the top-left corner:
+2. **Manual Trigger**: Look for the blue button in the top-left corner:
    - Click it to manually activate the tracker
-   - The button color indicates your account type
 
 3. **Debug Mode**: Open browser console (F12) and run:
    ```javascript
@@ -111,11 +107,9 @@ forceExtraction()
 testAccountType()
 ```
 
-#### **Account-Specific Issues**
+#### **Account Requirements**
 
-**Personal Accounts**: Should work on standard order pages
-**Business Accounts**: May have different page layouts
-**Seller Accounts**: Different data structure for sales vs purchases
+**Personal Accounts Only**: The extension is designed for personal Flipkart accounts and may not work with business or seller accounts
 
 #### **Page Compatibility**
 The extension checks compatibility and shows a score:
@@ -133,10 +127,10 @@ The extension checks compatibility and shows a score:
 
 ## Recent Improvements
 
-### **Multi-Account Support**
-- **Account Type Detection**: Automatically detects Personal, Business, and Seller accounts
-- **Adaptive UI**: Different button colors and messages for each account type
-- **Account-Specific Data**: Tailored sample data and extraction strategies
+### **Personal Account Support**
+- **Optimized for Personal Accounts**: Designed specifically for personal Flipkart accounts
+- **Clean UI**: Simple, intuitive interface with blue-themed design
+- **Personal Account Data**: Tailored for personal purchase history
 
 ### **Enhanced Compatibility**
 - **Universal URL Detection**: Works with various Flipkart URL patterns
@@ -148,10 +142,10 @@ The extension checks compatibility and shows a score:
 - **Manual Trigger**: Always-visible button for manual activation
 - **Debug Mode**: Console commands for troubleshooting
 - **Compatibility Scoring**: Shows how well the extension works on each page
-- **Account-Specific Styling**: Visual indicators for different account types
+- **Clean Styling**: Simple, modern blue-themed design
 
 ### **Technical Enhancements**
-- **Dynamic Selectors**: Adapts to different page layouts
+- **Dynamic Selectors**: Adapts to personal account page layouts
 - **Fallback Mechanisms**: Multiple strategies to extract data
 - **Sample Data**: Provides demonstration data when real data isn't available
 - **Global Functions**: Console commands for testing and debugging
